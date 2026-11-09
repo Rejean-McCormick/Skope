@@ -1,0 +1,23 @@
+{
+  "automatic_canonical_minting": false,
+  "branch": "unesco-mt1-10",
+  "format": "koa.unesco-mt1-10-lot2-repository-status/1.0",
+  "language_runtimes_all_qualified": false,
+  "local_relative_path": "Skope/Skope",
+  "new_executable_tools": [
+    "tools/unesco_local_source_dossier.py"
+  ],
+  "notes": [
+    "Consumes local source evidence; never auto-approves KQ or quotes.",
+    "Local Unicode/Wikitext source dossier with SHA matching and no source authority."
+  ],
+  "publication_gates_passed": false,
+  "remote_upload_authorized": false,
+  "repo": "Skope",
+  "requested_languages": 14,
+  "role": "research-source-intake",
+  "semantic_grain": "ONE_BRANCH_KRISTAL",
+  "source_evidence_approved": false,
+  "status": "INTEGRATION_CANDIDATE_NOT_PRODUCTION",
+  "unesco_seed_concepts": 41
+}
