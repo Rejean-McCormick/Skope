@@ -1,0 +1,21 @@
+{
+  "schema": "koa.daat-owner-observation/0.1.0-local",
+  "subject": "DaAT 0.4.3 local review-handoff (not an owner-adopted profile)",
+  "repository": "Skope",
+  "role": "skope",
+  "authority": "discovery and external evidence proposals",
+  "evidence_status": "OBSERVED_SNAPSHOT",
+  "markers": [
+    "VERSION",
+    "AGENTS.md",
+    "tests/test_mediatheque_receipt_correlation.py",
+    "tests/test_portfolio_015.py"
+  ],
+  "read_only": true,
+  "prototype_consumer_adopted": false,
+  "ik_ingress_approved": false,
+  "canonical_write_authorized": false,
+  "publication_authorized": false,
+  "boundary": "A discovered/aggregated QID or Skope portfolio preview is not original full-source evidence. Only verified full-source extraction can substantiate a claim.",
+  "acceptance_gate": "Skope owner adopts evidence-transfer mapping to DaAT, with exact source pins and verified receiving permissions."
+}
