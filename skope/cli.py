@@ -36,7 +36,7 @@ def main(argv=None):
             q.add_argument('--recipe',default=None)
             q.add_argument('--guidance',default=None)
             q.add_argument('--host',default='127.0.0.1')
-            q.add_argument('--port',default=8767,type=int)
+            q.add_argument('--port',default=21140,type=int)
     args=p.parse_args(argv)
     if args.action=='serve':serve(args.db,args.host,args.port,args.recipe,args.guidance,args.kristal);return
     with closing(connect(args.db)) as db:

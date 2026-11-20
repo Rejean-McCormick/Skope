@@ -48,7 +48,7 @@ def status():
     }
 
 
-def pull_completed_job(job: str, *, confirmed: bool = False, port: int = 8767):
+def pull_completed_job(job: str, *, confirmed: bool = False, port: int = 21140):
     """Explicitly import a completed Skope job as NONCANONICAL EncyK intake.
 
     Original EncyK bridge validates the ZIP, QID ordering, completed job,

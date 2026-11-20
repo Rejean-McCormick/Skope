@@ -2,7 +2,7 @@
 
 Skope réunit la recherche Wikidata, la sélection des périmètres, la revue des identités, les extractions de preuves et le moteur EncyK de préparation des transmissions à Médiathèque kOA.
 
-- Lancer `Start_Skope.cmd` puis ouvrir `http://127.0.0.1:8767`.
+- Lancer `Start_Skope.cmd` puis ouvrir `http://127.0.0.1:21140`.
 - Pour le gestionnaire EncyK avancé, vérifier **explicitement** les jonctions de données avant `Start_EncyK_Manager.cmd`.
 - Le contenu sur `D:\EncyKlopedia` reste en place; aucune migration automatique des données.
 - Portfolio est toujours accessible et les approbations humaines ne sont pas contournées.

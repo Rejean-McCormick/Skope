@@ -13,7 +13,7 @@ from .export import bundle
 from . import massive,extraction,scope_profiles,author_campaign,reconciliation,reconciliation_batch
 from .kristal_registry import KristalRegistry
 from . import encyk_fusion
-DEFAULT_PORT=8767
+DEFAULT_PORT=21140
 SERVER_RELEASE="1.0.0-rc.1"
 API_SOURCE_AT_IMPORT=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 

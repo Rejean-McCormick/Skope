@@ -29,7 +29,7 @@
       try {
         server = await api('/api/diagnostics/reader');
       } catch (err) {
-        throw new Error('OUTDATED SERVER: reader diagnostics endpoint unavailable. Fully stop the Python process on port 8767 and restart Skope from the standalone Skope repository. ('+err.message+')');
+        throw new Error('OUTDATED SERVER: reader diagnostics endpoint unavailable. Fully stop the Python process on port 21140 and restart Skope from the standalone Skope repository. ('+err.message+')');
       }
       if (server.server_release !== REQUIRED_RELEASE || server.server_api_source_unchanged === false) {
         throw new Error('OUTDATED SERVER: running '+(server.server_release||'unknown')+', UI requires '+REQUIRED_RELEASE+'. Restart Skope; do not rebuild Wikidata.');

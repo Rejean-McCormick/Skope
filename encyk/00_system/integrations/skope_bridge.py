@@ -48,12 +48,12 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class SkopeClient:
-    def __init__(self, url='http://127.0.0.1:8767', timeout=15):
+    def __init__(self, url='http://127.0.0.1:21140', timeout=15):
         parsed = urlparse(url)
         if (parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', 'localhost', '::1')
                 or parsed.username or parsed.password or parsed.path not in ('', '/')
                 or parsed.query or parsed.fragment):
-            raise BridgeError('Skope URL must be loopback HTTP, e.g. http://127.0.0.1:8767')
+            raise BridgeError('Skope URL must be loopback HTTP, e.g. http://127.0.0.1:21140')
         try:
             port = parsed.port or 80
         except ValueError as exc:
@@ -298,7 +298,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='EncyK pulls verified, noncanonical Skope QID inventories over local HTTP')
     ap.add_argument('command', choices=['doctor', 'list', 'pull'])
     ap.add_argument('--job', help='32-character Skope job ID (required for pull)')
-    ap.add_argument('--api', default='http://127.0.0.1:8767')
+    ap.add_argument('--api', default='http://127.0.0.1:21140')
     ap.add_argument('--data-root', default=os.environ.get('ENCYK_DATA_ROOT', 'D:/EncyKlopedia'))
     args = ap.parse_args(argv)
     try:

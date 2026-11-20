@@ -14,17 +14,17 @@ Skope `1.0.0-rc.1` integrates the existing Skope `0.15.0-alpha.1` research featu
 | `encyk/` | Bundled EncyK 0.14 engine, scope tools, Windows Manager, bridge and evidence contracts |
 | `scopes/` | Validated JSON scope profiles; copying a profile does not run it |
 | `config/extraction-profiles/` | Source access profiles; installed dump/manifest/locator paths must be verified |
-| `Start_Skope.cmd` | Start local Skope browser/API at `http://127.0.0.1:8767` |
+| `Start_Skope.cmd` | Start local Skope browser/API at `http://127.0.0.1:21140` |
 | `Start_EncyK_Manager.cmd` | **Optional** separate native EncyK Manager, protected by existing-data junction preflight |
 | `Run_Portfolio_Prepare.cmd` | Prepare v11 Kristal portfolio candidate review CSV (noncanonical) |
 | `docs/UNIFIED_1_0_OPERATIONS.md` | Current setup, data boundaries, API and workflows |
 
 ## Safe Windows start
 
-1. Back up both existing code checkouts and preserve all historical `D:` source data and evidence. Stop other Skope/EncyK processes that may use port `8767`.
+1. Back up both existing code checkouts and preserve all historical `D:` source data and evidence. Stop other Skope/EncyK processes that may use port `21140`.
 2. Keep the unified code root together. The snapshot was taken from `C:\mycode\Skope\Skope`; its scripts resolve the repository relative to their own directory. **Do not install the code over `D:\EncyKlopedia`.**
 3. Verify an already-finalized compact index at `D:\EncyKlopedia\30_working\wikidata\wikidata.compact.sqlite` and Python **3.12** at `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` (the launcher is pinned to this interpreter).
-4. Run **`Start_Skope.cmd`** and open **http://127.0.0.1:8767**. Check **`GET /api/config`** (`server_release: "1.0.0-rc.1"`) and **`GET /api/encyk/status`** (code/contract presence only, not a source validation).
+4. Run **`Start_Skope.cmd`** and open **http://127.0.0.1:21140**. Check **`GET /api/config`** (`server_release: "1.0.0-rc.1"`) and **`GET /api/encyk/status`** (code/contract presence only, not a source validation).
 5. In the UI, select a scope and explicitly calculate a preview. Bulk QID collection and verified full-record extraction are **separate** deliberate actions.
 
 Optional source access and test packages in the configured Python:
