@@ -76,4 +76,4 @@ Primary navigation: Scopes, Identity batches, Graph explorer. Bulk triage ranks 
 
 ## 0.15.0-alpha.1 — Native Kristal portfolio enrichment
 
-Run `python -m skope portfolio --help` for native v11 portfolio inventory, resumable Wikidata candidate discovery, opt-in *unverified* draft seeds, human-reviewed identity staging, verified full-source acquisition and non-canonical full statement proposals. Reuses the EncyK index and Skope's existing verified random-access reader, and never mutates Kristal canon. See [`RELEASE_0_15_0_ALPHA1.md`](RELEASE_0_15_0_ALPHA1.md).
+Run `python -m skope portfolio --help` for native v11 portfolio inventory, resumable Wikidata candidate discovery, opt-in *unverified* draft seeds, human-reviewed identity staging, verified full-source acquisition and non-canonical full statement proposals. Reuses the EncyK index and Skope's existing verified random-access reader, and never mutates Kristal canon. See [`RELEASE_0_15_0_ALPHA1.md`](../RELEASE_0_15_0_ALPHA1.md).

@@ -1,0 +1,37 @@
+<!-- kOA Doc Server · Docs IA · lot 02 · rédaction dérivée d’une capture, à valider par le propriétaire -->
+# Navigation IA — Skope
+
+**Rôle observé :** Recherche locale de candidats, inventaires QID et intake non canonique EncyK.
+
+**Autorité :** Skope prépare des candidats; inventaire, source brute et identité approuvée sont des niveaux distincts.
+
+**Provenance :** `SmartDump_20261120_221507.zip` → `Skope_Code_snapshot.zip` (20 novembre 2026). Cette capture ne prouve ni la présence actuelle du dossier Windows, ni un déploiement, ni une qualification.
+
+## Ordre de lecture fondé sur les sources
+
+1. [`README.md`](../../README.md) — source propriétaire présente dans le snapshot.
+2. [`docs/README_FR_STANDALONE_ARCHIVE.md`](../../docs/README_FR_STANDALONE_ARCHIVE.md) — source propriétaire présente dans le snapshot.
+3. [`docs/README_STANDALONE_014_ARCHIVE.md`](../../docs/README_STANDALONE_014_ARCHIVE.md) — source propriétaire présente dans le snapshot.
+4. [`docs/UNIFIED_1_0_OPERATIONS.md`](../../docs/UNIFIED_1_0_OPERATIONS.md) — source propriétaire présente dans le snapshot.
+5. [`docs/ALIGNEMENT_LOT1_2026_10_27.md`](../../docs/ALIGNEMENT_LOT1_2026_10_27.md) — source propriétaire présente dans le snapshot.
+6. [`docs/MIGRATION_SKOPE_ARKETYPE.md`](../../docs/MIGRATION_SKOPE_ARKETYPE.md) — source propriétaire présente dans le snapshot.
+7. [`docs/SCOPE_GEOGRAPHIQUE_AMERIQUE_DU_NORD_0_13_11.md`](../../docs/SCOPE_GEOGRAPHIQUE_AMERIQUE_DU_NORD_0_13_11.md) — source propriétaire présente dans le snapshot.
+
+## Pour une intervention IA
+
+1. Définir le changement envisagé et relire les documents propriétaires ci-dessus.
+2. Définir le périmètre, vérifier sources préexistantes, explorer le graphe borné puis approuver explicitement l'intake.
+3. Identifier les tests de la révision locale et préserver les traces avant de proposer une modification.
+4. Présenter les limites de couverture et demander l’accord du propriétaire avant une opération à effet.
+
+## Limites à ne pas perdre
+
+- Release candidate non prouvée pour données D: à grande échelle; aucune publication canonique automatique.
+- L’overlay ne certifie pas le produit et n’autorise pas une écriture distante.
+- Les contrats et `AGENTS.md` propriétaires priment sur cet index dérivé.
+- Le Framework Kristal v11 est une cible documentaire facultative; toute adoption exige un profil explicitement épinglé.
+
+## Aides complémentaires
+
+- [`AI_CONTEXT.md`](AI_CONTEXT.md) — workflow et frontières de confiance propres au dépôt.
+- `PROFIL_INGENIERIE.md` — facultatif, mesuré par RepoSurveyor sur le checkout local avec confirmation.

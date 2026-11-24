@@ -2,7 +2,7 @@
 
 ## Skope 0.14.3 — Identity Reconciliation
 
-Un panneau de revue des identités Catho se lance depuis le tableau de bord : **Identity Reconciliation**. Il s’appuie sur les campagnes existantes, sans réextraction. Voir [RELEASE_0_14_3.md](RELEASE_0_14_3.md).
+Un panneau de revue des identités Catho se lance depuis le tableau de bord : **Identity Reconciliation**. Il s’appuie sur les campagnes existantes, sans réextraction. Voir [RELEASE_0_14_3.md](../RELEASE_0_14_3.md).
 
 ## Interface v0.14.2 : Scope Explorer dans une fenêtre superposée
 
@@ -62,4 +62,4 @@ Documentation détaillée : `RELEASE_0_14_4.md`.
 
 Skope possède maintenant `skope portfolio` : inventaire d'archives Kristal v11, découverte de QID/PID dans l'index EncyK, suggestions de brouillon explicitement non vérifiées, CSV de revue, récupération des fiches Wikidata complètes depuis la source vérifiée et propositions de faits par namespace KQ/KP. Les `A-Kristal` sont exclus de l'appariement automatique.
 
-Ce module est **intégré à Skope**, pas au pont séparé. Le lanceur Windows `Run_Portfolio_Prepare.cmd` lance la première recherche en lot. Le canon reste inchangé. Voir [RELEASE_0_15_0_ALPHA1.md](RELEASE_0_15_0_ALPHA1.md) pour les commandes PowerShell de bout en bout et les limites.
+Ce module est **intégré à Skope**, pas au pont séparé. Le lanceur Windows `Run_Portfolio_Prepare.cmd` lance la première recherche en lot. Le canon reste inchangé. Voir [RELEASE_0_15_0_ALPHA1.md](../RELEASE_0_15_0_ALPHA1.md) pour les commandes PowerShell de bout en bout et les limites.
