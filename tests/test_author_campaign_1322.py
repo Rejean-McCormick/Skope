@@ -1,6 +1,7 @@
 """Tiny real SQLite and roster fixtures for Catho person -> P50 -> source extraction handoff.
 No Wikidata dump or Kristal canon is changed in these tests.
 """
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
@@ -39,7 +40,7 @@ def fake_kristal(tmp_path):
 def fake_index(tmp_path):
     root=tmp_path/'30_working'/'wikidata';root.mkdir(parents=True)
     path=root/'index.sqlite'
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.executescript('''
           CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);
           INSERT INTO meta VALUES('complete','1');
@@ -77,7 +78,7 @@ def test_canonical_roster_preview(tmp_path):
 
 def test_exact_human_not_homonym_or_nonhuman(tmp_path):
     path=fake_index(tmp_path)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         assert a._match(db,{'nom':'Scholar Unique'})==('matched_exact_human','Q101',[])
         status,qid,candidates=a._match(db,{'nom':'Ambiguous Fellow'})
         assert (status,qid,candidates)==('ambiguous',None,['Q202','Q203'])

@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 import io
 import json
@@ -13,7 +14,7 @@ from skope.arketype import load_guidance
 
 BASE=Path(__file__).resolve().parents[1]
 FIX=BASE/'fixtures/demo.wikidata.jsonl'
-REC=json.loads((BASE/'fixtures/demo.recipe.json').read_text())
+REC=json.loads((BASE/'fixtures/demo.recipe.json').read_text(encoding='utf-8'))
 
 def make_index(path,complete='1'):
     c=sqlite3.connect(path)
@@ -27,7 +28,7 @@ CREATE INDEX edge_from ON entity_edge(subject_id);CREATE INDEX edge_to ON entity
     c.executemany('INSERT INTO meta VALUES (?,?)', [('complete',complete),('lossless','0'),('dump_sha1','a'*40),('dump_file','synthetic.jsonl'),('processed_entities','16')])
     from collections import defaultdict
     ids={}
-    items=[json.loads(line) for line in FIX.read_text().splitlines() if line.strip()]
+    items=[json.loads(line) for line in FIX.read_text(encoding='utf-8').splitlines() if line.strip()]
     for e in items:
         q=e['id'];idx=db._eid(q);ids[q]=idx
         label=lambda key,lang:(e.get(key,{}).get(lang) or {}).get('value')
@@ -57,7 +58,7 @@ class SkopeIntegration(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.path=Path(self.tmp.name)/'encyk.sqlite';make_index(self.path)
     def test_readonly_encyk_index(self):
-        with db.connect(self.path) as con:
+        with closing(db.connect(self.path)) as con:
             self.assertEqual(db.meta(con)['adapter'],'skope-encyk-readonly/1.0')
             self.assertEqual(db.node(con,REC['root'])['id'],REC['root'])
             self.assertEqual(len(db.find(con,'Q900000000')),1)
@@ -65,7 +66,7 @@ class SkopeIntegration(unittest.TestCase):
             self.assertIsNone(db.neighbors(con,REC['root'],'out')[0]['statement_id'])
         with self.assertRaises(ValueError):db.connect(self.path,readonly=False)
     def test_encryption_scope_convergence_and_proposal(self):
-        with db.connect(self.path) as con:
+        with closing(db.connect(self.path)) as con:
             preview=explore(con,REC)
             self.assertEqual(preview['source_snapshot_digest'],'sha1:'+'a'*40)
             self.assertEqual(preview['profile'],'skope.encyk-preview/1.0')
@@ -84,7 +85,7 @@ class SkopeIntegration(unittest.TestCase):
             self.assertNotIn('30_working/wikidata-entities.jsonl',z.namelist())
             self.assertTrue(json.loads(z.read('manifest.json'))['status'].startswith('working'))
     def test_truncated_rejected(self):
-        with db.connect(self.path) as con:
+        with closing(db.connect(self.path)) as con:
             rec=dict(REC,max_entities=1)
             self.assertTrue(explore(con,rec)['truncated'])
             with self.assertRaises(ValueError):bundle(con,rec)

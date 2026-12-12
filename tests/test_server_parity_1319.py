@@ -26,7 +26,7 @@ class ServerParityTests(unittest.TestCase):
             self.assertEqual(result['server_release'],'1.0.0-rc.1')
             self.assertEqual(result['process_id'],os.getpid())
             self.assertTrue(result['server_api_source_unchanged'])
-            self.assertTrue(result['server_api_module'].endswith('skope/api.py'))
+            self.assertTrue(Path(result['server_api_module']).resolve() == Path(api.__file__).resolve())
             self.assertTrue(result['scope_common_matches_repo'])
             self.assertTrue(result['fastio_matches_repo'])
             self.assertEqual(result['python'],__import__('sys').executable)
@@ -52,7 +52,7 @@ class ServerParityTests(unittest.TestCase):
         diag=extraction.runtime_reader_diagnosis(Path('/not-a-real-root/30_working/wikidata/missing.sqlite'))
         self.assertNotEqual(diag['fast_index_ready'],True)
     def test_origin_not_broadened(self):
-        self.assertIn('/api/diagnostics/reader',Path(api.__file__).read_text())
+        self.assertIn('/api/diagnostics/reader',Path(api.__file__).read_text(encoding='utf-8'))
         self.assertEqual(api.SERVER_RELEASE,'1.0.0-rc.1')
 
 if __name__=='__main__':unittest.main()

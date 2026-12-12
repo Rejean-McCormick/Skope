@@ -140,8 +140,8 @@ class CatalogDropInTests(unittest.TestCase):
                 self.assertEqual(len(json.load(r)),1)
 
     def test_ui_manual_and_automatic_refresh_no_job_start(self):
-        js=(Path(api.__file__).parent/'static/app.js').read_text()
-        html=(Path(api.__file__).parent/'static/index.html').read_text()
+        js=(Path(api.__file__).parent/'static/app.js').read_text(encoding='utf-8')
+        html=(Path(api.__file__).parent/'static/index.html').read_text(encoding='utf-8')
         self.assertIn("'/api/scope-profiles/catalog'",js)
         self.assertIn("el('scope-campaign-refresh').addEventListener('click'",js)
         self.assertIn('setInterval(()=>{if(!document.hidden)refreshScopeCampaigns();},30000)',js)

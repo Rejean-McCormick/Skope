@@ -1,0 +1,3 @@
+# Lecture EncyKlopedia (intégration privée expérimentale)
+
+`skope encyk-surface extract` appelle explicitement le fournisseur EncyK V2 épinglé et conserve ses contrôles I26. Il ne réalise aucune recherche automatique au démarrage. `skope encyk-surface verify --surface <zip> --pin <sha256>` vérifie la réponse bornée. `python -m skope encyk-surface extract --help` expose les paramètres. Le fournisseur et ses dépendances I23–I26 restent les logiciels propriétaires du magasin ; pas de copie de la base ni de données canoniques, pas de nouvelle autorité. La surface reste partielle et n'est pas conforme à KQP. Le pin fourni par l'opérateur atteste l'intégrité des octets, pas la vérité ou une qualification indépendante.

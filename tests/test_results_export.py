@@ -1,4 +1,5 @@
 """Batch results must be an explicit portable ZIP, not a dump nor a backup."""
+from contextlib import closing
 import io
 import json
 import tempfile
@@ -57,7 +58,7 @@ class ResultExportTests(unittest.TestCase):
         from skope.scope import validate_recipe
         (folder/'recipe.json').write_text(json.dumps(validate_recipe(self.recipe)))
         import sqlite3
-        with sqlite3.connect(folder/'state.sqlite') as db:
+        with closing(sqlite3.connect(folder/'state.sqlite')) as db, db:
             db.execute('CREATE TABLE status(state TEXT, selected INTEGER, expanded INTEGER,pending INTEGER,created_at REAL,updated_at REAL,message TEXT)')
             db.execute("INSERT INTO status VALUES ('paused',1,1,0,1,1,'paused')")
         with self.assertRaises(ValueError):massive.prepare_result_zip(self.db,'a'*32)

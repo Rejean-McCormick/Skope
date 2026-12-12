@@ -167,7 +167,7 @@ def _init(folder, info):
         'profile_id': info['profile'], 'roster_sha256': info['roster_sha256'],
         'work_property': 'P50', 'selection_policy': 'unique_exact_human_name',
     })
-    with sqlite3.connect(folder / 'state.sqlite') as db:
+    with closing(sqlite3.connect(folder / 'state.sqlite')) as db, db:
         db.executescript('''
           CREATE TABLE selected(id INTEGER PRIMARY KEY);
           CREATE TABLE status(state TEXT NOT NULL,selected INTEGER NOT NULL,expanded INTEGER NOT NULL,
@@ -227,7 +227,7 @@ def _save_state(folder, **kw):
 
 
 def _export(index, folder, people, src):
-    with sqlite3.connect(folder/'state.sqlite') as st:
+    with closing(sqlite3.connect(folder/'state.sqlite')) as st, st:
         rows = st.execute('SELECT id,name,result,qid,candidates,evidence,categories FROM people ORDER BY id').fetchall()
         works = st.execute('SELECT author_qid,work_qid FROM works ORDER BY author_qid,work_qid').fetchall()
         qids = st.execute('SELECT id FROM selected ORDER BY id').fetchall()
@@ -276,7 +276,7 @@ def _export(index, folder, people, src):
 
 def _worker(index, folder, stop, kristal_folder, people, roster_src):
     try:
-        with closing(connect(index)) as src, sqlite3.connect(folder/'state.sqlite', timeout=30) as db:
+        with closing(connect(index)) as src, closing(sqlite3.connect(folder/'state.sqlite', timeout=30)) as db, db:
             names_index = src.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_name_norm'").fetchone()
             if not names_index:
                 raise ValueError('Missing idx_name_norm on Wikidata index; do not rebuild within Skope')
@@ -334,7 +334,7 @@ def _worker(index, folder, stop, kristal_folder, people, roster_src):
     except Exception as exc:
         _save_state(folder, state='failed', message=type(exc).__name__+': '+str(exc)[:350])
         try:
-            with sqlite3.connect(folder / 'state.sqlite') as db:
+            with closing(sqlite3.connect(folder / 'state.sqlite')) as db, db:
                 with db:_update_status(db,'failed',str(exc),len(people))
         except Exception:pass
     finally:

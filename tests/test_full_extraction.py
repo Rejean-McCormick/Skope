@@ -1,4 +1,5 @@
 """Regression tests for verified, batch-resumable full Wikidata evidence extraction."""
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -23,7 +24,7 @@ class FullExtractionTests(unittest.TestCase):
         self.inv=(self.invfolder/'selected-qids.jsonl')
         self.inv.write_text(''.join(json.dumps({'wikidata_qid':'Q'+str(x)})+'\n' for x in [1,2,3]),encoding='utf8')
         (self.invfolder/'recipe.json').write_text(json.dumps({'max_entities':0,'root':'Q1','default_depth':4,'geography':{'mode':'annotate'}}))
-        with sqlite3.connect(self.invfolder/'state.sqlite') as conn:
+        with closing(sqlite3.connect(self.invfolder/'state.sqlite')) as conn, conn:
             conn.execute('CREATE TABLE status(state TEXT, selected INT, expanded INT,pending INT,created_at REAL,updated_at REAL,message TEXT)')
             conn.execute('INSERT INTO status VALUES(?,?,?,?,?,?,?)',('completed',3,3,0,0,time.time(),'Done'))
         self.dump=self.root/'10_sources/wikidata/dumps/current/mock.json.bz2';self.dump.parent.mkdir(parents=True)
@@ -88,10 +89,10 @@ class FullExtractionTests(unittest.TestCase):
             with gzip.open(f,'rt') as stream:items += [json.loads(x) for x in stream]
         self.assertEqual(len(items),3)
         self.assertEqual(items[0]['claims']['P171'][0]['references'][0]['snaks']['P248'][0]['snaktype'],'value')
-        manifest=json.loads((folder/'snapshot-manifest.json').read_text())
+        manifest=json.loads((folder/'snapshot-manifest.json').read_text(encoding='utf-8'))
         self.assertEqual(manifest['record_count'],3)
         self.assertFalse(manifest['kristal_canon_modified'])
-        self.assertEqual(self.inv.read_text().count('wikidata_qid'),3)
+        self.assertEqual(self.inv.read_text(encoding='utf-8').count('wikidata_qid'),3)
         self.assertEqual(self.index.read_bytes(),b'not touched')
     def test_resume_when_batch_missing_source(self):
         orig=self.mod.fast_fetch_raw
@@ -143,7 +144,7 @@ class FullExtractionTests(unittest.TestCase):
         finished=self.wait(first['job'])
         self.assertEqual(finished['state'],'completed')
         state_file=self.root/'30_working/skope-extractions'/first['job']/'state.json'
-        state=json.loads(state_file.read_text())
+        state=json.loads(state_file.read_text(encoding='utf-8'))
         state['state']='finalizing'
         state_file.write_text(json.dumps(state))
         recovered=extraction.start(self.index,'botany-test',confirmed=True,resume=first['job'])
@@ -154,7 +155,7 @@ class FullExtractionTests(unittest.TestCase):
         first=extraction.start(self.index,'botany-test',confirmed=True)
         self.assertEqual(self.wait(first['job'])['state'],'completed')
         state_file=self.root/'30_working/skope-extractions'/first['job']/'state.json'
-        state=json.loads(state_file.read_text());state['state']='paused';state_file.write_text(json.dumps(state))
+        state=json.loads(state_file.read_text(encoding='utf-8'));state['state']='paused';state_file.write_text(json.dumps(state))
         (self.invfolder/'recipe.json').write_text('{"modified": true}')
         with self.assertRaisesRegex(ValueError,'changed'):
             extraction.start(self.index,'botany-test',confirmed=True,resume=first['job'])

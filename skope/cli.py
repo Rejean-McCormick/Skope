@@ -19,6 +19,9 @@ DEFAULT_DB=default_database()
 def main(argv=None):
     import sys
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'encyk-surface':
+        from .encyk_surface import cli
+        return cli(argv[1:])
     if argv and argv[0] == 'portfolio':
         return portfolio_cli(argv[1:])
     p=argparse.ArgumentParser(description='Skope standalone — exploration locale de Wikidata')

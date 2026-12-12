@@ -64,7 +64,7 @@ class SelectorTests(unittest.TestCase):
         econ = workspace(external_root, 'Economics', 'kristal-economics')
         out = self.registry.add(str(econ))
         self.assertEqual(out['active']['slug'], 'kristal-economics')
-        self.assertIn(str(econ), self.state.read_text(encoding='utf-8'))
+        self.assertIn(str(econ), json.loads(self.state.read_text(encoding='utf-8'))['paths'])
         another = KristalRegistry(locals_root=self.locals, state_file=self.state)
         self.assertEqual(len(another.catalog()['entries']), 3)
         with self.assertRaisesRegex(ValueError, 'kristal.workspace.json'):

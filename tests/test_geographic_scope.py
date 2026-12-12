@@ -1,4 +1,5 @@
 """Geographic scope is explicit, counted, review-only and index-read-only."""
+from contextlib import closing
 import io
 import json
 import sqlite3
@@ -19,7 +20,7 @@ class GeographicScopeTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.path=Path(self.tmp.name)/'index.sqlite';make_index(self.path)
-        with sqlite3.connect(self.path) as c:
+        with closing(sqlite3.connect(self.path)) as c, c:
             c.executemany('INSERT INTO entity_edge VALUES (?,?,?,?,?)',[
                 (_eid('Q900000001'),9714,_eid('Q16'),1,1),
                 (_eid('Q900000002'),9714,_eid('Q30'),1,1),
@@ -33,7 +34,7 @@ class GeographicScopeTests(unittest.TestCase):
         for bad in [{**GEO,'mode':'bad'}, {**GEO,'region_qid':'Q17'},
                     {**GEO,'evidence_properties':['P17']}, {**GEO,'unknown_flag':True}]:
             with self.assertRaises(ValueError):validate_geography(bad)
-        with connect(self.path) as c:
+        with closing(connect(self.path)) as c:
             report=explore(c,self.rec)
         cov=report['geography_coverage']
         self.assertEqual(report['counts']['entities'],5)
@@ -45,14 +46,14 @@ class GeographicScopeTests(unittest.TestCase):
         self.assertEqual(report['nodes'][1]['geography']['category'],'priority')
     def test_custom_geography_can_define_another_region_and_priority(self):
         custom={**GEO,'focus':'custom','priority':'custom','region_qid':'Q30','priority_qid':'Q1904'}
-        with connect(self.path) as c:
+        with closing(connect(self.path)) as c:
             report=explore(c,{**self.rec,'geography':custom})
         self.assertEqual(report['recipe']['geography']['region_qid'],'Q30')
         self.assertEqual(report['geography_coverage']['priority_documented'],1)
         self.assertEqual(report['geography_coverage']['region_other_documented'],1)
     def test_strict_documentation_is_not_global_claim(self):
         cfg={**self.rec,'geography':{**GEO,'mode':'documented_only'}}
-        with connect(self.path) as c:
+        with closing(connect(self.path)) as c:
             report=explore(c,cfg)
         self.assertEqual(report['counts']['entities'],4)
         self.assertEqual(report['geography_coverage']['pre_filter_entities'],5)
@@ -61,7 +62,7 @@ class GeographicScopeTests(unittest.TestCase):
         self.assertEqual(set(report['recipe']['geography']['evidence_properties']),{'P9714','P183','P2341'})
     def test_bundle_carries_intent_and_measured_coverage(self):
         original=self.path.read_bytes()
-        with connect(self.path) as c:
+        with closing(connect(self.path)) as c:
             z=bundle(c,self.rec)
         with ZipFile(io.BytesIO(z)) as archive:
             manifest=json.loads(archive.read('manifest.json'))
@@ -75,9 +76,9 @@ class GeographicScopeTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),original)
     def test_wizard_has_click_to_apply_scope(self):
         static=Path(__file__).resolve().parents[1]/'skope/static'
-        html=(static/'index.html').read_text()
-        js=(static/'wizard.js').read_text()
-        app=(static/'app.js').read_text()
+        html=(static/'index.html').read_text(encoding='utf-8')
+        js=(static/'wizard.js').read_text(encoding='utf-8')
+        app=(static/'app.js').read_text(encoding='utf-8')
         self.assertIn("5 · Geography",js)
         self.assertIn("button('Apply geographic scope'",js)
         self.assertIn('setGeography:',app)

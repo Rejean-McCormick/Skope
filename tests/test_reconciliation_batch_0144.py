@@ -1,4 +1,5 @@
 """Skope 0.14.4: 161-identity batch ranking is NOT identity confirmation."""
+from contextlib import closing
 import hashlib
 import io
 import json
@@ -46,7 +47,7 @@ def test_analysis_no_changes_to_original_evidence_and_no_decisions(tmp_path):
 
 def test_batch_staging_gated_and_separate_from_confirmed_decisions(tmp_path):
     index,job,folder,people=sample(tmp_path)
-    with sqlite3.connect(index) as db:
+    with closing(sqlite3.connect(index)) as db, db:
         db.execute("UPDATE entity SET label_fr='Albert le Grand',description_fr='Catholic theologian doctor of the Church' WHERE id=202")
         db.execute("UPDATE entity SET label_fr='Different person',description_fr='hagiographer' WHERE id=203")
     result=done(index,job)
@@ -72,7 +73,7 @@ def test_batch_staging_gated_and_separate_from_confirmed_decisions(tmp_path):
 def test_already_matched_author_is_a_collision_never_staged(tmp_path):
     index,job,folder,people=sample(tmp_path)
     (folder/'matched-people.jsonl').write_text(json.dumps({'wikidata_qid':'Q202','kristal_person_id':'urn:kristal:catho:personne:different'})+'\n')
-    with sqlite3.connect(index) as db:
+    with closing(sqlite3.connect(index)) as db, db:
         db.execute("UPDATE entity SET label_fr='Albert le Grand',description_fr='Theologian' WHERE id=202")
     result=done(index,job)
     p=next(x for x in result['rows'] if x['person_id']==people[0]['kristal_person_id'])
@@ -111,15 +112,15 @@ def test_http_batch_routes_guards_and_bundle(tmp_path):
 
 def test_ui_intentions_no_duplicate_graph_and_no_auto_collection():
     static=Path(__file__).resolve().parents[1]/'skope/static'
-    html=(static/'index.html').read_text()
+    html=(static/'index.html').read_text(encoding='utf-8')
     assert html.count('id="graph"')==1
     for ident in ('nav-scopes','nav-identities','nav-explorer','reconcile-batch-workspace','reconcile-batch-stage','reconcile-batch-export'):
         assert html.count('id="'+ident+'"')==1
-    scripts=(static/'reconciliation-batch.js').read_text()
+    scripts=(static/'reconciliation-batch.js').read_text(encoding='utf-8')
     assert '/api/author-campaign/start' not in scripts
     assert '/api/extract/start' not in scripts
     assert '/api/reconciliation/batch/start' in scripts
-    assert "identity_verified':False" in (Path(__file__).resolve().parents[1]/'skope/reconciliation_batch.py').read_text()
+    assert "identity_verified':False" in (Path(__file__).resolve().parents[1]/'skope/reconciliation_batch.py').read_text(encoding='utf-8')
 
 
 def _reviewed_csv(person_id,qid='Q202',reason='Cross-checked identity using independent biographical authority',url='https://example.org/biography',revision=0):

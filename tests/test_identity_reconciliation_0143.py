@@ -139,11 +139,11 @@ def test_http_routes_are_same_origin_and_read_only_until_confirmed(tmp_path):
 
 
 def test_ui_graph_is_not_duplicated():
-    html=(Path(__file__).resolve().parents[1]/'skope/static/index.html').read_text()
+    html=(Path(__file__).resolve().parents[1]/'skope/static/index.html').read_text(encoding='utf-8')
     assert html.count('id="graph"')==1
     assert 'id="reconciliation-modal"' in html
     assert html.count('id="reconcile-open"')==1
     assert '/reconciliation.js' in html
-    js=(Path(__file__).resolve().parents[1]/'skope/static/reconciliation.js').read_text()
+    js=(Path(__file__).resolve().parents[1]/'skope/static/reconciliation.js').read_text(encoding='utf-8')
     assert '/api/author-campaign/start' not in js
     assert '/api/extract/start' not in js

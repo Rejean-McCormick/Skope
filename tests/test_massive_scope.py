@@ -1,4 +1,5 @@
 """Bounded preview + disk-backed extensive traversal. No source DB writes."""
+from contextlib import closing
 import io
 import json
 import sqlite3
@@ -18,7 +19,7 @@ class MassiveScopeTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         folder=Path(self.tmp.name)/'30_working/wikidata';folder.mkdir(parents=True)
         self.idx=folder/'wikidata.compact.sqlite';make_index(self.idx)
-        with sqlite3.connect(self.idx) as c:
+        with closing(sqlite3.connect(self.idx)) as c, c:
             for n in range(25):
                 q=f'Q{1234000+n}'
                 c.execute('INSERT INTO entity VALUES (?,?,?,?,?,?,?,?)',(_eid(q),q,'item',q,q,None,None,None))
@@ -33,7 +34,7 @@ class MassiveScopeTests(unittest.TestCase):
             time.sleep(.025)
         self.fail('La tâche de test n’a pas terminé')
     def test_unlimited_preview_export_are_not_full_corpus(self):
-        with connect(self.idx) as c:
+        with closing(connect(self.idx)) as c:
             p=explore(c,self.r)
             self.assertTrue(p['preview_only']);self.assertEqual(p['preview_budget'],10000)
             z=bundle(c,self.r)

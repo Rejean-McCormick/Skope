@@ -1,4 +1,5 @@
 """Workflow EncyK -> Skope -> proposition ciblant un Kristal, sans écriture."""
+from contextlib import closing
 import io
 import json
 import sqlite3
@@ -38,7 +39,7 @@ class KristalWorkflowTests(unittest.TestCase):
     def test_export_binding_without_local_path_or_canonical_write(self):
         target=safe_target(read_kristal(self.kristal))
         data_before=self.index.read_bytes()
-        with connect(self.index) as db:
+        with closing(connect(self.index)) as db:
             output=bundle(db,REC,'kristal-botany-demo',load_guidance(BOTANY_GUIDE),target)
         with ZipFile(io.BytesIO(output)) as z:
             self.assertIn('review/target-kristal.json',z.namelist())

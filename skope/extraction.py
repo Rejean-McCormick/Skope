@@ -40,8 +40,10 @@ def _json(value):
 def _atomic(path, obj):
     path = Path(path)
     tmp = path.with_name(path.name + '.part')
-    tmp.write_text(_json(obj) + '\n', encoding='utf8')
-    os.replace(tmp, path)
+    # Windows cannot replace a file while our polling reader holds it open.
+    with _LOCK:
+        tmp.write_text(_json(obj) + '\n', encoding='utf8')
+        os.replace(tmp, path)
 
 
 def _sha(data):
@@ -400,12 +402,17 @@ def _folder(index, extract_id):
 
 
 def _state(folder):
-    result = json.loads((folder / 'state.json').read_text(encoding='utf8'))
-    if result['state'] in ('running', 'queued', 'finalizing') and folder.name not in _RUNNING:
-        result['state'] = 'interrupted'
-        result['message'] = 'Server stopped; resume to continue at the last committed batch.'
-    result['job'] = folder.name
-    result['evidence_ready'] = result['state'] == 'completed' and Path(result.get('evidence_path', '')).is_dir()
+    with _LOCK:
+        result = json.loads((folder / 'state.json').read_text(encoding='utf8'))
+        active = folder.name in _RUNNING
+        if result['state'] in ('running', 'queued', 'finalizing') and not active:
+            result['state'] = 'interrupted'
+            result['message'] = 'Server stopped; resume to continue at the last committed batch.'
+        elif active and result['state'] not in ('running', 'queued', 'finalizing'):
+            # A worker may still be unwinding open files/generators.
+            result['state'] = 'finalizing'
+        result['job'] = folder.name
+        result['evidence_ready'] = result['state'] == 'completed' and Path(result.get('evidence_path', '')).is_dir()
     return result
 
 

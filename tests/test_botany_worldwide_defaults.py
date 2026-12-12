@@ -19,9 +19,9 @@ class WorldwideBotanyDefaults(unittest.TestCase):
             with self.assertRaises(ValueError):validate_recipe(dict(recipe,default_depth=value))
         with self.assertRaises(ValueError):validate_recipe(dict(recipe,max_entities=-1))
     def test_depth_and_botany_defaults_are_aligned(self):
-        page=(STATIC/'index.html').read_text()
-        app=(STATIC/'app.js').read_text()
-        wizard=(STATIC/'wizard.js').read_text()
+        page=(STATIC/'index.html').read_text(encoding='utf-8')
+        app=(STATIC/'app.js').read_text(encoding='utf-8')
+        wizard=(STATIC/'wizard.js').read_text(encoding='utf-8')
         self.assertIn('max="8" value="6" id="depth"',page)
         self.assertIn('for(let i=0;i<=8;i++',app)
         for item in ["el('depth').value='6'","el('budget').value='0'",
@@ -35,8 +35,8 @@ class WorldwideBotanyDefaults(unittest.TestCase):
         self.assertIn('Batch QID inventory',page)
     def test_no_canonical_mutation_new_paths(self):
         for filename in ('app.js','wizard.js'):
-            src=(STATIC/filename).read_text()
+            src=(STATIC/filename).read_text(encoding='utf-8')
             self.assertNotIn('canon/',src)
-        self.assertIn("if route=='/api/preview'",(STATIC.parent/'api.py').read_text())
+        self.assertIn("if route=='/api/preview'",(STATIC.parent/'api.py').read_text(encoding='utf-8'))
 
 if __name__=='__main__':unittest.main()

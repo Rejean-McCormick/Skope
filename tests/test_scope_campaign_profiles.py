@@ -63,7 +63,7 @@ class CampaignScopeProfiles(unittest.TestCase):
             dest=Path(td)
             for p in original.glob('*.json'):
                 (dest/p.name).write_bytes(p.read_bytes())
-            data=json.loads((dest/'economics.json').read_text())
+            data=json.loads((dest/'economics.json').read_text(encoding='utf-8'))
             data['passes'][0]['recipe']['direction']='both'
             (dest/'economics.json').write_text(json.dumps(data))
             with patch.object(scope_profiles,'CONFIG',dest):
@@ -87,8 +87,8 @@ class CampaignScopeProfiles(unittest.TestCase):
             server.shutdown();server.server_close();th.join(timeout=3)
 
     def test_ui_click_only_and_target_guard(self):
-        app=(Path(api.__file__).parent/'static/app.js').read_text()
-        html=(Path(api.__file__).parent/'static/index.html').read_text()
+        app=(Path(api.__file__).parent/'static/app.js').read_text(encoding='utf-8')
+        html=(Path(api.__file__).parent/'static/index.html').read_text(encoding='utf-8')
         self.assertIn("el('scope-campaign-apply').addEventListener('click',applyScopeCampaign)",app)
         self.assertIn('profile.target_slug!==liveTargetSlug',app)
         self.assertIn('loadedScopeCampaign.target_slug!==liveTargetSlug',app)
@@ -98,7 +98,7 @@ class CampaignScopeProfiles(unittest.TestCase):
         self.assertIn('activeLargeJob=null',app)
 
     def test_no_trusted_sources_or_canon_mutated(self):
-        src=(Path(api.__file__).parent/'scope_profiles.py').read_text()
+        src=(Path(api.__file__).parent/'scope_profiles.py').read_text(encoding='utf-8')
         self.assertNotIn('connect(',src)
         self.assertNotIn('subprocess',src)
         self.assertNotIn('write_text(',src)

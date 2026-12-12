@@ -44,8 +44,12 @@ def _json(obj):return json.dumps(obj,sort_keys=True,ensure_ascii=False,separator
 
 
 def _status(folder):
-    with sqlite3.connect(folder/'state.sqlite',timeout=20) as c:
-        r=c.execute('SELECT state,selected,expanded,pending,created_at,updated_at,message FROM status').fetchone()
+    with _lock:
+        with closing(sqlite3.connect(folder/'state.sqlite',timeout=20)) as c:
+            r=c.execute('SELECT state,selected,expanded,pending,created_at,updated_at,message FROM status').fetchone()
+        # Do not expose a terminal status until the worker has closed its files.
+        if folder.name in _running and r[0] not in ('queued','running'):
+            r=('running', *r[1:])
     spec=json.loads((folder/'recipe.json').read_text('utf8'))
     return {'job':folder.name,'state':r[0],'selected':r[1],'expanded':r[2],'pending':r[3],
             'created_at':r[4],'updated_at':r[5],'message':r[6],'requested_max_entities':spec['max_entities'],
@@ -104,7 +108,7 @@ def start(index,recipe,resume=None):
                 if check.execute('SELECT 1 FROM entity WHERE id=?',(_eid(spec['root']),)).fetchone() is None:
                     raise ValueError('Root QID not found in the EncyK index')
             (folder/'recipe.json').write_text(_json(spec)+'\n',encoding='utf8')
-            with sqlite3.connect(folder/'state.sqlite') as c:
+            with closing(sqlite3.connect(folder/'state.sqlite')) as c, c:
                 c.executescript('''PRAGMA journal_mode=DELETE;
                     CREATE TABLE selected(id INTEGER PRIMARY KEY);
                     CREATE TABLE queue(id INTEGER NOT NULL,branch TEXT NOT NULL,level INTEGER NOT NULL,maxdepth INTEGER NOT NULL,
@@ -118,7 +122,7 @@ def start(index,recipe,resume=None):
                 c.execute('INSERT INTO queue VALUES (?, ?, ?, ?, 0)',(initial,'__root__',0,8))
                 now=time.time()
                 c.execute('INSERT INTO status VALUES (?,?,?,?,?,?,?)',('queued',1,0,1,now,now,'Ready'))
-        with sqlite3.connect(folder/'state.sqlite') as c:
+        with closing(sqlite3.connect(folder/'state.sqlite')) as c, c:
             c.execute('UPDATE status SET state=?,updated_at=?,message=?',('queued',time.time(),'Queued to start or resume'))
         flag=threading.Event()
         _running[folder.name]=flag
@@ -152,9 +156,10 @@ def _worker(index,folder,stop):
     other='subject_id' if direction=='in' else 'target_id'
     sql=f'SELECT {other},property_id FROM entity_edge WHERE {column}=? AND property_id IN ({marks})'
     try:
-        with closing(connect(index)) as source,sqlite3.connect(folder/'state.sqlite',timeout=60) as state:
+        with closing(connect(index)) as source,closing(sqlite3.connect(folder/'state.sqlite',timeout=60)) as state, state:
             state.execute('PRAGMA synchronous=NORMAL')
             _update(state,'running','Scanning the read-only index in batches');state.commit()
+            hit_limit=False
             while not stop.is_set():
                 batch=state.execute('SELECT id,branch,level,maxdepth FROM queue WHERE processed=0 ORDER BY level,id LIMIT 150').fetchall()
                 if not batch:break
@@ -194,16 +199,16 @@ def _worker(index,folder,stop):
             elif hit_limit:
                 with state:_update(state,'limit_reached','Limit reached before traversal completed. Refine or use 0 for unlimited.')
             else:
-                with state:_update(state,'completed','Traversal complete. QID inventory is ready.')
                 # Un QID par ligne, sur disque. Pas de JSON source ni de justificatif inventé.
                 output=folder/'selected-qids.jsonl';tmp=folder/'selected-qids.jsonl.part'
                 with tmp.open('w',encoding='utf8',newline='\n') as f:
                     for (qid,) in state.execute('SELECT id FROM selected ORDER BY id'):
                         f.write(json.dumps({'wikidata_qid':_wid(qid)},ensure_ascii=False)+'\n')
                 tmp.replace(output)
+                with state:_update(state,'completed','Traversal complete. QID inventory is ready.')
     except Exception as e:
         try:
-            with sqlite3.connect(folder/'state.sqlite') as state:
+            with closing(sqlite3.connect(folder/'state.sqlite')) as state, state:
                 with state:_update(state,'failed',type(e).__name__+': '+str(e)[:300])
         except Exception:pass
     finally:

@@ -1,4 +1,5 @@
 """Skope native portfolio tests; no network and no Wikidata dump required."""
+from contextlib import closing
 import csv
 import gzip
 import hashlib
@@ -113,9 +114,9 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual(report['reviewed_mapping_proposals'],2)
         data=portfolio.export_seeds(self.work,self.root/'seeds')
         self.assertEqual(data['distinct_qids'],1)
-        lines=(self.root/'seeds/portfolio-selected-qids.jsonl').read_text().splitlines()
+        lines=(self.root/'seeds/portfolio-selected-qids.jsonl').read_text(encoding='utf-8').splitlines()
         self.assertEqual([json.loads(x)['wikidata_qid'] for x in lines],['Q900000000'])
-        mappings=[json.loads(x) for x in (self.root/'seeds/reviewed-mappings.jsonl').read_text().splitlines()]
+        mappings=[json.loads(x) for x in (self.root/'seeds/reviewed-mappings.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual({x['namespace'] for x in mappings},{'kristal:botany','kristal:other'})
 
     def test_wikidata_complete_claim_preserved_without_canon_writes(self):
@@ -134,13 +135,13 @@ class PortfolioTests(unittest.TestCase):
         output=self.root/'proposals.jsonl'
         result=portfolio.propose(self.work,evidence,output)
         self.assertEqual(result['review_proposals'],2)
-        p=[json.loads(x) for x in output.read_text().splitlines()]
+        p=[json.loads(x) for x in output.read_text(encoding='utf-8').splitlines()]
         self.assertEqual({x['namespace'] for x in p},{'kristal:botany','kristal:other'})
         self.assertEqual(p[0]['full_source_claim']['qualifiers'],entity['claims']['P527'][0]['qualifiers'])
         self.assertEqual(p[0]['full_source_claim']['references'],entity['claims']['P527'][0]['references'])
         self.assertIsNone(p[0]['semantic_property'])
         self.assertFalse(p[0]['publication_authorized'])
-        related=[json.loads(x) for x in output.with_name('proposals.related-qids.jsonl').read_text().splitlines()]
+        related=[json.loads(x) for x in output.with_name('proposals.related-qids.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual(related[0]['wikidata_qid'],'Q900000001')
         # Mutate snapshot chunk: digest check must refuse.
         part.write_bytes(b'corrupted')
@@ -149,7 +150,7 @@ class PortfolioTests(unittest.TestCase):
 
     def test_acquire_full_raw_source_resume(self):
         self._approve()
-        source=json.loads((Path(__file__).parents[1]/'fixtures/demo.wikidata.jsonl').read_text().splitlines()[0]).copy()
+        source=json.loads((Path(__file__).parents[1]/'fixtures/demo.wikidata.jsonl').read_text(encoding='utf-8').splitlines()[0]).copy()
         raw=(js(source)+'\n').encode()
         class Common:
             @staticmethod
@@ -199,7 +200,7 @@ class DraftSuggestions(unittest.TestCase):
             tentative=portfolio.export_seeds(work,root/'draft-seeds',include_draft=True)
             self.assertEqual(tentative['distinct_qids'],1)
             self.assertEqual(tentative['tentative_unverified_mappings'],1)
-            with portfolio._open(work) as c:
+            with closing(portfolio._open(work)) as c:
                 self.assertEqual(c.execute('SELECT external_id FROM tentative').fetchone()[0],'Q900000000')
 
     def test_unverified_draft_requires_explicit_opt_in_for_claim_proposals(self):
@@ -213,13 +214,13 @@ class DraftSuggestions(unittest.TestCase):
             idx=root/'idx.sqlite';make_index(idx)
             work=root/'work';portfolio.inventory(source,work);portfolio.discover(work,idx)
             portfolio.suggest_drafts(work)
-            entity=json.loads((Path(__file__).parents[1]/'fixtures/demo.wikidata.jsonl').read_text().splitlines()[0])
+            entity=json.loads((Path(__file__).parents[1]/'fixtures/demo.wikidata.jsonl').read_text(encoding='utf-8').splitlines()[0])
             raw=root/'entity.jsonl';raw.write_text(json.dumps(entity)+'\n')
             none=portfolio.propose(work,raw,root/'none.jsonl')
             self.assertEqual(none['review_proposals'],0)
             draft=portfolio.propose(work,raw,root/'draft.jsonl',include_draft=True)
             self.assertGreater(draft['review_proposals'],0)
-            record=json.loads((root/'draft.jsonl').read_text().splitlines()[0])
+            record=json.loads((root/'draft.jsonl').read_text(encoding='utf-8').splitlines()[0])
             self.assertEqual(record['identity_status'],'lexical_only_unverified')
             self.assertEqual(record['source_trust'],'unverified_standalone_fixture')
             self.assertFalse(record['publication_authorized'])
