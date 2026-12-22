@@ -17,7 +17,51 @@ class App(tk.Tk):
         self.scope_cath=tk.BooleanVar(value=True); self.scope_int=tk.BooleanVar(value=False); self.backend=tk.StringVar(value='auto'); self.threads=tk.StringVar(value='0'); self.query_index=tk.BooleanVar(value=False); self.cache_vault=tk.BooleanVar(value=False); self.allow_full_scan=tk.BooleanVar(value=False)
         self._ui(); self.after(100,self._drain); self._refresh()
     def _ui(self):
-        top=ttk.Frame(self,padding=8); top.pack(fill='x'); ttk.Label(top,text=f'Root: {ROOT}').pack(side='left'); ttk.Button(top,text='Ouvrir root',command=lambda:self._open(ROOT)).pack(side='right'); ttk.Button(top,text='Actualiser statut',command=self._refresh).pack(side='right',padx=6)
+        top=ttk.Frame(self,padding=8); top.pack(fill='x')
+        import webbrowser
+        from tkinter import messagebox as wormhole_dialog
+        from tkinter import PhotoImage as WormholeImage, TclError as WormholeImageError
+
+        def open_wormhole():
+            url = "http://127.0.0.1:47653/"
+            try:
+                if webbrowser.open_new_tab(url):
+                    return
+            except (OSError, webbrowser.Error):
+                pass
+            wormhole_dialog.showerror("Wormhole", f"Aucun navigateur ne s’est ouvert. Ouvrez cette adresse manuellement.\n{url}", parent=top)
+
+        def wormhole_enter(_event):
+            wormhole_button.invoke()
+            return "break"
+
+        wormhole_button = ttk.Button(
+            top, text="Ouvrir Wormhole", takefocus=True, cursor="hand2", command=open_wormhole,
+        )
+        try:
+            # Keep the UCKK symbol available when launched outside the repository.
+            wormhole_button.symbol = WormholeImage(master=wormhole_button, data=(
+                "iVBORw0KGgoAAAANSUhEUgAAAC4AAAAUCAYAAADyWA/8AAACzElEQVR42s2Vz29UVRTHP+f2DVjeKB0C2G"
+                "jKtKhhgfwHEDYQ48YFhEQ3NISZYdoGEkBDAsGEGNKFhQKhM51OgSUrt7pz2YVxJRsSjSLFVI2GTtB5tDPv"
+                "fllMUeOP0Jl5JZ7kJu/lvu/7fu55552DJFa7Bo7li9li/mA7mmetVwqFzdli7mK7OkcbIac5UHl7Pv8yCU"
+                "XQ4y9JpNrVtQU+X6p+Jfg0DjSTBPTAaGEvcDBlwcSaggN4gnNg+7KjuUPdQL9x4sR6J00LK39TLv+85uDz"
+                "5fIPmF1FVnp9ZGRrp+CNRnQe2BY0NNGJ3nUi6l2Kx4G4SfNKJ/rto0d3CN6XWenbavWn5wZ+98aNR8guCt"
+                "4bLOYPtKO1CxdcjM0C3sV2udMv5joVbpFNg76WMTWQy21arW7bj/N5ZLsFpXuVysJzB/+yUmkgOwv0u9Tq"
+                "Mjc0dqQfbByoB00+7ubndt2I71dmPwHmgOHB0cLbz5wDvmcSyHRT24mAS5JHJ1cuq0Mnj/T9Z4mMFN4S9i"
+                "7w2zr1dJXtrsFb7XH2C8Ft4FW/FIz/66A5darX0BSAYLKTvp04OIBvcgaoI45li/n9/zCJHn0IvIZYNEtN"
+                "JuGZCPiDavWBwRXAMM1sHRtL/1kiuTeB0wAyJr4vlR7+b8AB6m7dOLAANtgbL3/0tGcbNg2kgF82LPtrSf"
+                "mZpKTeRXakkAfNAN6c7ZH3u2iBY9IH96ZnJ5LySizjAPd/XbwJ3AGcPJ+BXV/ZWog3vDSVpFfXGe8/fDhM"
+                "h2HYsOU0uAziODD8t8c+l/wZC3oifBzB+ocuiqLvbt163DH40NjRrG/aTjmFYBlJoTMXyvs05vqQQhmhwY"
+                "vARiAt/rjvA6ybUQAsAnUgAmqt7mQRRg1Ux4jwqpnZ7xiPBTVJc0HcZBjjHdTyNwxJYLa0IvwrWQ2oGWsc"
+                "JgdkgAwCzNDTY7YYX3gCgF2RFDNsRC4AAAAASUVORK5CYII="
+            ))
+        except WormholeImageError:
+            wormhole_button.configure(text="kOA · Ouvrir Wormhole")
+        else:
+            wormhole_button.configure(image=wormhole_button.symbol, compound="left")
+        wormhole_button.bind("<Return>", wormhole_enter)
+        wormhole_button.pack(side="left", padx=(0, 8))
+        ttk.Label(top,text=f'Root: {ROOT}').pack(side='left'); ttk.Button(top,text='Ouvrir root',command=lambda:self._open(ROOT)).pack(side='right'); ttk.Button(top,text='Actualiser statut',command=self._refresh).pack(side='right',padx=6)
         scope=ttk.LabelFrame(self,text='Scopes',padding=8); scope.pack(fill='x',padx=8,pady=4)
         ttk.Checkbutton(scope,text='Catholic intellectual pilot',variable=self.scope_cath).grid(row=0,column=0,sticky='w'); ttk.Checkbutton(scope,text='Historical intellectuals',variable=self.scope_int).grid(row=0,column=1,sticky='w',padx=18)
         ttk.Label(scope,text='Discovery').grid(row=0,column=2,sticky='e'); ttk.Combobox(scope,textvariable=self.backend,values=['auto','index','fast','raw'],state='readonly',width=9).grid(row=0,column=3,sticky='w',padx=5)

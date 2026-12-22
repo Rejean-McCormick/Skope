@@ -13,7 +13,51 @@ class App(tk.Tk):
         self._ui();self.after(100,self._drain);self._refresh_paths()
     def _ui(self):
         root=ttk.Frame(self,padding=8);root.pack(fill='both',expand=True);root.columnconfigure(0,weight=1);root.rowconfigure(1,weight=1)
-        bar=ttk.Frame(root);bar.grid(row=0,column=0,sticky='ew',pady=(0,6));ttk.Label(bar,text='Racine').pack(side='left');ttk.Label(bar,text=str(ROOT)).pack(side='left',padx=6);ttk.Button(bar,text='Ouvrir racine',command=self._open_ws).pack(side='left',padx=4);ttk.Button(bar,text='Scopes → Evidence → Médiathèque',command=self._open_scope_manager).pack(side='left',padx=4);ttk.Button(bar,text='AUTO index global (optionnel)',command=self._auto).pack(side='right')
+        bar=ttk.Frame(root);bar.grid(row=0,column=0,sticky='ew',pady=(0,6))
+        import webbrowser
+        from tkinter import messagebox as wormhole_dialog
+        from tkinter import PhotoImage as WormholeImage, TclError as WormholeImageError
+
+        def open_wormhole():
+            url = "http://127.0.0.1:47653/"
+            try:
+                if webbrowser.open_new_tab(url):
+                    return
+            except (OSError, webbrowser.Error):
+                pass
+            wormhole_dialog.showerror("Wormhole", f"Aucun navigateur ne s’est ouvert. Ouvrez cette adresse manuellement.\n{url}", parent=bar)
+
+        def wormhole_enter(_event):
+            wormhole_button.invoke()
+            return "break"
+
+        wormhole_button = ttk.Button(
+            bar, text="Ouvrir Wormhole", takefocus=True, cursor="hand2", command=open_wormhole,
+        )
+        try:
+            # Keep the UCKK symbol available when launched outside the repository.
+            wormhole_button.symbol = WormholeImage(master=wormhole_button, data=(
+                "iVBORw0KGgoAAAANSUhEUgAAAC4AAAAUCAYAAADyWA/8AAACzElEQVR42s2Vz29UVRTHP+f2DVjeKB0C2G"
+                "jKtKhhgfwHEDYQ48YFhEQ3NISZYdoGEkBDAsGEGNKFhQKhM51OgSUrt7pz2YVxJRsSjSLFVI2GTtB5tDPv"
+                "fllMUeOP0Jl5JZ7kJu/lvu/7fu55552DJFa7Bo7li9li/mA7mmetVwqFzdli7mK7OkcbIac5UHl7Pv8yCU"
+                "XQ4y9JpNrVtQU+X6p+Jfg0DjSTBPTAaGEvcDBlwcSaggN4gnNg+7KjuUPdQL9x4sR6J00LK39TLv+85uDz"
+                "5fIPmF1FVnp9ZGRrp+CNRnQe2BY0NNGJ3nUi6l2Kx4G4SfNKJ/rto0d3CN6XWenbavWn5wZ+98aNR8guCt"
+                "4bLOYPtKO1CxdcjM0C3sV2udMv5joVbpFNg76WMTWQy21arW7bj/N5ZLsFpXuVysJzB/+yUmkgOwv0u9Tq"
+                "Mjc0dqQfbByoB00+7ubndt2I71dmPwHmgOHB0cLbz5wDvmcSyHRT24mAS5JHJ1cuq0Mnj/T9Z4mMFN4S9i"
+                "7w2zr1dJXtrsFb7XH2C8Ft4FW/FIz/66A5darX0BSAYLKTvp04OIBvcgaoI45li/n9/zCJHn0IvIZYNEtN"
+                "JuGZCPiDavWBwRXAMM1sHRtL/1kiuTeB0wAyJr4vlR7+b8AB6m7dOLAANtgbL3/0tGcbNg2kgF82LPtrSf"
+                "mZpKTeRXakkAfNAN6c7ZH3u2iBY9IH96ZnJ5LySizjAPd/XbwJ3AGcPJ+BXV/ZWog3vDSVpFfXGe8/fDhM"
+                "h2HYsOU0uAziODD8t8c+l/wZC3oifBzB+ocuiqLvbt163DH40NjRrG/aTjmFYBlJoTMXyvs05vqQQhmhwY"
+                "vARiAt/rjvA6ybUQAsAnUgAmqt7mQRRg1Ux4jwqpnZ7xiPBTVJc0HcZBjjHdTyNwxJYLa0IvwrWQ2oGWsc"
+                "JgdkgAwCzNDTY7YYX3gCgF2RFDNsRC4AAAAASUVORK5CYII="
+            ))
+        except WormholeImageError:
+            wormhole_button.configure(text="kOA · Ouvrir Wormhole")
+        else:
+            wormhole_button.configure(image=wormhole_button.symbol, compound="left")
+        wormhole_button.bind("<Return>", wormhole_enter)
+        wormhole_button.pack(side="left", padx=(0, 8))
+        ttk.Label(bar,text='Racine').pack(side='left');ttk.Label(bar,text=str(ROOT)).pack(side='left',padx=6);ttk.Button(bar,text='Ouvrir racine',command=self._open_ws).pack(side='left',padx=4);ttk.Button(bar,text='Scopes → Evidence → Médiathèque',command=self._open_scope_manager).pack(side='left',padx=4);ttk.Button(bar,text='AUTO index global (optionnel)',command=self._auto).pack(side='right')
         self.nb=ttk.Notebook(root);self.nb.grid(row=1,column=0,sticky='nsew');self.tabs=[]
         for name in ['1 · Environnement','2 · Dump','3 · Index local','4 · Explorer','5 · Skope externe']:
             f=ttk.Frame(self.nb,padding=10);self.nb.add(f,text=name);self.tabs.append(f)
