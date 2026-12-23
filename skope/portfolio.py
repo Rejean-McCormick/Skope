@@ -23,6 +23,7 @@ import zipfile
 from . import db as encyk
 
 FORMAT = 'skope.portfolio/0.15.0'
+PORTFOLIO_LANGUAGES = ('fr', 'en')
 PROPOSAL = 'skope.portfolio-wikidata-claim-proposal/1.0'
 QID = re.compile(r'^Q[1-9][0-9]*$')
 PID = re.compile(r'^P[1-9][0-9]*$')
@@ -91,7 +92,7 @@ def _source(source):
                     continue
                 if p.stat().st_size > 12 * 1024 * 1024:
                     raise ValueError('Dictionary file too large: ' + str(p))
-                yield root.name, str(p.relative_to(root)), json.loads(p.read_text(encoding='utf-8'))
+                yield root.name, p.relative_to(root).as_posix(), json.loads(p.read_text(encoding='utf-8'))
     else:
         raise ValueError('Input must be a v11 portfolio directory or ZIP')
 
@@ -103,6 +104,7 @@ def _digest_source(source):
     h = hashlib.sha256()
     for file in sorted(p.rglob('*')):
         if file.is_file() and not file.is_symlink() and ('.kristal/v11/' in file.as_posix() or file.name == 'dik.project.json'):
+            # Preserve existing platform-native source pins and resume checks.
             h.update(str(file.relative_to(p)).encode())
             h.update(_sha_file(file).encode())
     return h.hexdigest()
@@ -154,7 +156,9 @@ def _open(work):
 def status(work):
     with closing(_open(work)) as c:
         getnum = lambda sql: c.execute(sql).fetchone()[0]
+        coverage = _get(c, 'dictionary_coverage')
         return {'format': FORMAT, 'source_sha256': _get(c, 'source_sha256'),
+                'dictionary_coverage': json.loads(coverage) if coverage else {'status':'not_recorded'},
                 'index_identity': _get(c, 'index_identity'),
                 'projects': getnum('SELECT COUNT(*) FROM project'),
                 'lexemes': getnum('SELECT COUNT(*) FROM lexeme'),
@@ -175,8 +179,16 @@ def inventory(source, work, include_metadata=False):
         current = status(work)
         with closing(sqlite3.connect(state)) as check:
             with_metadata = bool(int(_get(check, 'include_metadata') or '0'))
+            path_style = _get(check, 'dictionary_path_style')
         if current['source_sha256'] != digest or with_metadata != bool(include_metadata):
             raise ValueError('Portfolio source/options changed: use a NEW working folder')
+        # Old Windows folder inventories may have included metadata as labels
+        # or reported it as duplicates. Keep the old state intact for review.
+        if (not path_style and not with_metadata and os.name == 'nt'
+                and Path(source).is_dir()
+                and any(PurePosixPath(name).name.startswith('metadata-')
+                        for _, name, _ in _source(source))):
+            raise ValueError('Legacy Windows metadata classification: use a NEW working folder')
         return current
     temporary = state.with_name(state.name + '.part')
     if temporary.exists():
@@ -187,27 +199,68 @@ def inventory(source, work, include_metadata=False):
             _set(c, 'format', FORMAT)
             _set(c, 'source_sha256', digest)
             _set(c, 'include_metadata', int(include_metadata))
+            _set(c, 'dictionary_path_style', 'posix')
+            # Include excluded dictionaries in the denominator. This compact
+            # discovery profile only supports FR/EN. Other locales must remain
+            # visible in the report, without becoming identity proposals.
+            languages = defaultdict(Counter)
+            reasons = Counter()
+            dictionaries = invalid_lists = 0
             for project, filename, data in _source(source):
                 c.execute('INSERT OR IGNORE INTO project VALUES (?)', (project,))
-                if not isinstance(data, dict):
+                if not isinstance(data, dict) or data.get('artifact_type') != 'kristal_curated_dictionary':
                     continue
-                if data.get('artifact_type') != 'kristal_curated_dictionary':
-                    continue
-                basename = PurePosixPath(filename).name
-                if not include_metadata and basename.startswith('metadata-'):
-                    continue
+                dictionaries += 1
                 locale = data.get('language')
                 namespace = data.get('namespace_id')
-                if locale not in ('fr','en') or not isinstance(namespace, str) or not namespace:
+                counts = languages[locale if isinstance(locale, str) and locale else '(missing)']
+                counts['dictionaries'] += 1
+                entries = data.get('entries')
+                if not isinstance(entries, list):
+                    invalid_lists += 1
+                    counts['invalid_lists'] += 1
                     continue
-                for entry in data.get('entries', []):
-                    sid, term = entry.get('semantic_id'), entry.get('preferred_term')
+                counts['read'] += len(entries)
+                reason = None
+                if not include_metadata and PurePosixPath(filename).name.startswith('metadata-'):
+                    reason = 'metadata_disabled'
+                elif locale not in PORTFOLIO_LANGUAGES:
+                    reason = 'unsupported_language'
+                elif not isinstance(namespace, str) or not namespace:
+                    reason = 'invalid_namespace'
+                if reason:
+                    counts['excluded'] += len(entries)
+                    reasons[reason] += len(entries)
+                    continue
+                for entry in entries:
+                    sid = entry.get('semantic_id') if isinstance(entry, dict) else None
+                    term = entry.get('preferred_term') if isinstance(entry, dict) else None
                     if (not isinstance(sid, str) or not SEM.fullmatch(sid) or not isinstance(term, str)
                             or not 1 <= len(term.strip()) <= 120 or not _norm(term)):
+                        counts['excluded'] += 1
+                        reasons['invalid_entry'] += 1
                         continue
-                    c.execute('INSERT OR IGNORE INTO lexeme VALUES (?,?,?,?,?,?,?)',
-                              (project,namespace,sid,'entity' if sid.startswith('KQ') else 'property',
-                               locale,term.strip(),filename))
+                    inserted = c.execute('INSERT OR IGNORE INTO lexeme VALUES (?,?,?,?,?,?,?)',
+                                         (project,namespace,sid,'entity' if sid.startswith('KQ') else 'property',
+                                          locale,term.strip(),filename)).rowcount
+                    if inserted:
+                        counts['retained'] += 1
+                    else:
+                        counts['excluded'] += 1
+                        reasons['duplicate'] += 1
+            metrics = ('dictionaries', 'invalid_lists', 'read', 'retained', 'excluded')
+            coverage = {
+                'status': 'partial' if sum(reasons.values()) or invalid_lists else 'complete',
+                'supported_languages': list(PORTFOLIO_LANGUAGES),
+                'dictionaries': dictionaries,
+                'invalid_lists': invalid_lists,
+                'read': sum(v['read'] for v in languages.values()),
+                'retained': sum(v['retained'] for v in languages.values()),
+                'excluded': sum(reasons.values()),
+                'excluded_by_reason': dict(reasons),
+                'by_language': {lang: {k: v[k] for k in metrics} for lang, v in languages.items()},
+            }
+            _set(c, 'dictionary_coverage', _j(coverage))
             c.commit()
         os.replace(temporary, state)
     except Exception:

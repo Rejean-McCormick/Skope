@@ -19,13 +19,20 @@ class UnifiedTests(TestCase):
         with self.assertRaises(ValueError): encyk_fusion.pull_completed_job('a'*32)
         with self.assertRaises(ValueError): encyk_fusion.pull_completed_job('Q42',confirmed=True)
 
+    def _join_server(self, thread):
+        thread.join(timeout=5)
+        self.assertFalse(thread.is_alive(), "Skope test server did not shut down")
+
     def test_local_get_status_and_refusal_of_unconfirmed_post(self):
         handler=type('TestSkope',(api.App,),{'db_path': '/missing.index.sqlite'})
         server=ThreadingHTTPServer(('127.0.0.1',0),handler)
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
-        self.addCleanup(server.shutdown)
+        # unittest runs cleanups in reverse order. Stop the accept loop
+        # and join its thread before releasing the Windows socket.
         self.addCleanup(server.server_close)
+        self.addCleanup(self._join_server, thread)
+        self.addCleanup(server.shutdown)
         url=f'http://127.0.0.1:{server.server_port}'
         with urllib.request.urlopen(url+'/api/encyk/status',timeout=5) as stream:
             data=json.load(stream)
@@ -33,12 +40,14 @@ class UnifiedTests(TestCase):
         req=urllib.request.Request(url+'/api/encyk/pull',data=json.dumps({'job':'a'*32,'confirmed':False}).encode(),headers={'Content-Type':'application/json','Origin':url},method='POST')
         with self.assertRaises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(req,timeout=5)
-        self.assertEqual(e.exception.code,400)
-        self.assertEqual(json.load(e.exception)['error'],'explicit_confirmation_required')
+        with e.exception as response:
+            self.assertEqual(response.code,400)
+            self.assertEqual(json.load(response)['error'],'explicit_confirmation_required')
         req2=urllib.request.Request(url+'/api/encyk/pull',data=json.dumps({'job':'a'*32,'confirmed':True}).encode(),headers={'Content-Type':'application/json'},method='POST')
         with self.assertRaises(urllib.error.HTTPError) as e2:
             urllib.request.urlopen(req2,timeout=5)
-        self.assertEqual(e2.exception.code,403)
+        with e2.exception as response:
+            self.assertEqual(response.code,403)
         for route in ('/encyk-intake.js','/encyk-intake.css'):
             with urllib.request.urlopen(url+route,timeout=5) as stream:
                 self.assertEqual(stream.status,200)
